@@ -245,7 +245,6 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(newton.ambient_action("charging",(0,2,True),True,1,None),"exit")
 
     def test_eye_allocation_bounded(self):
-        if newton.Image is None: self.skipTest("Pillow not installed")
         eye=newton.render_eye(100000,100000,100000)
         self.assertLess(eye.width, 500)
         self.assertLess(eye.height, 700)

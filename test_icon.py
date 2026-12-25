@@ -1,15 +1,13 @@
 """Regression checks for the original NEWTON icon; no Windows GUI required."""
 import unittest
 from unittest.mock import Mock, patch
-from PIL import Image
+from graphics_native import ico_sizes, png_dimensions, ASSETS
 import newton
 
 class IconTests(unittest.TestCase):
     def test_icon_contains_standard_windows_sizes(self):
-        with Image.open(newton.ICON_PATH) as icon:
-            self.assertTrue({(16,16), (32,32), (48,48), (256,256)}
-                            .issubset(icon.ico.sizes()))
-            self.assertEqual(icon.ico.getimage((32,32)).mode, "RGBA")
+        self.assertTrue({(16,16),(32,32),(48,48),(256,256)}.issubset(ico_sizes(newton.ICON_PATH)))
+        self.assertEqual(png_dimensions(ASSETS/"window-icon.png"),(256,256))
 
     def test_windows_uses_native_icon(self):
         root = Mock()

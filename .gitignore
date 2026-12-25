@@ -1,0 +1,45 @@
+# Python environments and bytecode
+.venv/
+.audit-venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Downloaded models and local build artifacts
+models/
+newton-lock-*/
+build/
+dist/
+*.egg-info/
+*.spec
+*.log
+*.tmp
+
+# Local settings and credentials
+settings.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Keep source requirements, requirements-lock.txt, and requirements-tools.txt.
+
+# Portable maintainer test build
+newton-build-*/
+.pyinstaller-cache/
+
+# Standalone test build output
+dist-onefile/

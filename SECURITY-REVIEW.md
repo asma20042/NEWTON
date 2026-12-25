@@ -78,3 +78,11 @@ they did not execute a real Windows microphone or native Win32 lock screen.
 **Release status:** Source-only development release candidate for evaluation;
 not certified or approved as a stable or signed executable release. Known
 remaining validation limits are listed above. No software is guaranteed 100% safe.
+
+## Focus Edition 1.1.0-rc.1 review scope
+
+The inherited security review above applies to the earlier source. The new focus implementation stores bounded task text, durations and the phrase deck in an atomic local JSON file under LOCALAPPDATA/NEWTON. It does not request microphone access, make network requests, or modify Windows power settings. The existing microphone is stopped when Focus begins and never automatically enabled afterward. Power settings are opened only on user action via a fixed Windows URI. Timers pause on known lock/hidden state. Original voice/model safeguards and dependency hash locks remain. The Windows frozen executable and real hardware were not tested in the Linux preparation environment; the build aborts on failing tests or the synthetic Windows GUI smoke test. The prior dependency scan is not evidence of a current scan. Review current advisories and real Windows behavior before labeling a release stable.
+
+## RC.2 dependency removal
+
+GHSA-rr9w-vmjp-9cg9 affected the previously locked Pillow. RC.2 removes Pillow and pystray from the runtime requirements and lock rather than suppressing the advisory. It excludes both packages from PyInstaller, checks the installed build environment and archive for removed dependency names, and leaves the live OSV gate unchanged. PNG dock artwork is static; eye rendering uses bounded grayscale output and Tk PhotoImage. The included font is registered with FR_PRIVATE for the process only. Windows notification area functionality uses Shell_NotifyIconW in a separate thread with fixed menu actions. Unit tests were run while both removed imports were blocked. Windows graphics/notification icon and live advisory verification remain build-time checks, not results from Linux. The previous RC.1 security review is historical. See https://github.com/advisories/GHSA-rr9w-vmjp-9cg9 and https://learn.microsoft.com/windows/win32/shell/taskbar.

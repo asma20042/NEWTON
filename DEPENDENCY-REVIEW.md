@@ -1,3 +1,5 @@
+> Historical dependency review of the earlier version. RC.2 removes Pillow and pystray; the remaining exact locks are unchanged and audited afresh during Windows build. The historical table is not current audit evidence.
+
 # NEWTON — Runtime dependency review
 
 **Version:** 1.0.0-rc.1  

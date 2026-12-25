@@ -15,13 +15,12 @@ import tkinter as tk
 from tkinter import messagebox
 from voice_service import VoiceService
 from security import interactive_desktop, claim_instance
+from focus_ui import FocusUI
 
-try:
-    from PIL import Image, ImageDraw, ImageFilter, ImageTk
-except ImportError:
-    Image = ImageDraw = ImageFilter = ImageTk = None
+from graphics_native import render_eye, private_font, ASSETS
+from tray_native import NativeTray
 
-APP_VERSION = "1.0.0-rc.1"
+APP_VERSION = "1.1.0-rc.2"
 ICON_PATH = Path(__file__).resolve().parent / "NEWTON.ico"
 
 def set_window_icon(root):
@@ -33,14 +32,11 @@ def set_window_icon(root):
             return
         except (tk.TclError, OSError):
             pass
-    if Image is not None:
-        try:
-            with Image.open(ICON_PATH) as icon:
-                picture = ImageTk.PhotoImage(icon.convert("RGBA"), master=root)
-            root.iconphoto(True, picture)
-            root._newton_icon = picture
-        except (tk.TclError, OSError):
-            pass
+    try:
+        picture = tk.PhotoImage(file=str(ASSETS/"window-icon.png"), master=root)
+        root.iconphoto(True,picture);root._newton_icon=picture
+    except (tk.TclError,OSError):
+        pass
 
 
 BG = "#000000"
@@ -160,35 +156,6 @@ def ambient_action(mode, snapshot, full, auto_tick, blocked_tick, idle_seconds=I
     return None
 
 
-def render_eye(width, height, glow):
-    """Render a continuous capsule mask at 4x resolution, then antialias.
-    The blur is a real Gaussian falloff rather than stacked outlines.
-    """
-    width, height = max(1, min(200, int(width))), max(1, min(440, int(height)))
-    strength = max(0.0, min(1.5, glow / 100))
-    openness = min(1.0, height / width)
-    sigma = max(1.0, width * .145) * math.sqrt(openness)
-    pad = max(3, math.ceil(sigma * 3.5))
-    ss = 4
-    dimensions = ((width + 2 * pad) * ss, (height + 2 * pad) * ss)
-    mask = Image.new("L", dimensions, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.rounded_rectangle(
-        (pad * ss, pad * ss, (pad + width) * ss - 1, (pad + height) * ss - 1),
-        radius=min(width, height) * ss / 2,
-        fill=255,
-    )
-    if strength:
-        halo = mask.filter(ImageFilter.GaussianBlur(sigma * ss))
-        halo = halo.point(lambda value: min(255, round(value * .26 * strength * openness)))
-    else:
-        halo = Image.new("L", dimensions, 0)
-    # Both the glow and the opaque white eye share the same exact smooth shape.
-    raster = Image.composite(Image.new("L", dimensions, 255), halo, mask)
-    return raster.resize((width + 2 * pad, height + 2 * pad),
-                         Image.Resampling.LANCZOS).convert("RGB")
-
-
 class Newton:
     def __init__(self, root):
         self.root = root
@@ -239,7 +206,7 @@ class Newton:
         tk.Label(self.top, text="N E W T O N", fg=FG, bg=BG, font=("Segoe UI", 13, "bold")).pack(side="left")
         tk.Label(self.top, text=f"RELEASE CANDIDATE  /  {APP_VERSION}", fg=MUTED, bg=BG, font=("Segoe UI", 9)).pack(side="right")
         self.bottom = tk.Frame(root, bg=BG)
-        self.bottom.pack(side="bottom", fill="x", padx=20, pady=16)
+        self.bottom.pack_forget()
         self.controls = tk.Frame(self.bottom, bg=BG)
         self.controls.pack()
         self.mic_button = self.button("Enable microphone", self.toggle_mic)
@@ -260,85 +227,22 @@ class Newton:
         root.bind("<F11>", lambda _: self.toggle_full())
         root.bind("<Key-m>", lambda _: self.toggle_mic())
         root.protocol("WM_DELETE_WINDOW", self.close)
+        self.focus_ui = FocusUI(self, render_eye)
         self.start_tray()
         self.tick()
 
     def start_tray(self):
         if sys.platform != "win32":
             return
-        try:
-            import pystray
-            from PIL import Image, ImageDraw
-
-            def image(mic):
-                # Original black-and-white Newton avatar, with a mic indicator.
-                im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-                draw = ImageDraw.Draw(im)
-                draw.rounded_rectangle((1, 1, 62, 62), radius=14, fill="#101010")
-                draw.rounded_rectangle((18, 20, 26, 42), radius=4, fill="white")
-                draw.rounded_rectangle((37, 20, 45, 42), radius=4, fill="white")
-                if mic:
-                    draw.ellipse((48, 48, 59, 59), fill="#46d98a")
-                return im
-
-            self.tray_image_off = image(False)
-            self.tray_image_on = image(True)
-
-            def action(command):
-                def callback(icon, item):
-                    self.tray_events.put(command)
-                return callback
-
-            menu = pystray.Menu(
-                pystray.MenuItem("Open NEWTON", action("show"), default=True),
-                pystray.MenuItem("Hide to tray", action("hide")),
-                pystray.MenuItem("Settings", action("settings")),
-                pystray.MenuItem("Ambient mode", pystray.Menu(
-                    pystray.MenuItem("Charging", action("charging")),
-                    pystray.MenuItem("Idle", action("idle")),
-                    pystray.MenuItem("Off", action("off")),
-                )),
-                pystray.MenuItem("Stop microphone", action("mute")),
-                pystray.Menu.SEPARATOR,
-                pystray.MenuItem("Quit NEWTON", action("quit")),
-            )
-            self.tray_icon = pystray.Icon(
-                "newton_desktop", self.tray_image_off,
-                "NEWTON | Microphone off", menu
-            )
-
-            def setup(icon):
-                try:
-                    icon.visible = True
-                    self.tray_events.put("ready")
-                except Exception:
-                    self.tray_events.put("failed")
-                    icon.stop()
-
-            def run():
-                try:
-                    self.tray_icon.run(setup=setup)
-                except Exception as exc:
-                    print(f"[NEWTON TRAY ERROR] {exc}", flush=True)
-                finally:
-                    self.tray_events.put("failed")
-
-            threading.Thread(target=run, daemon=True, name="newton-tray").start()
-        except ImportError:
-            self.reply.set("Tray unavailable. Run SETUP.cmd to install the required dependencies.")
-        except Exception as exc:
-            print(f"[NEWTON TRAY ERROR] {exc}", flush=True)
-            self.reply.set("Tray unavailable. The main app still works.")
+        self.tray_icon=NativeTray(self.tray_events)
+        self.tray_icon.start()
 
     def update_tray_mic(self, active):
-        if self.tray_ready and self.tray_icon:
-            try:
-                self.tray_icon.icon = self.tray_image_on if active else self.tray_image_off
-                self.tray_icon.title = "NEWTON | Microphone " + ("ON" if active else "off")
-            except Exception as exc:
-                print(f"[NEWTON TRAY ERROR] {exc}", flush=True)
+        if self.tray_icon:
+            self.tray_icon.set_mic(active)
 
     def hide_to_tray(self):
+        if self.focus_ui.active:self.focus_ui.pause()
         if not self.tray_ready:
             return
         if self.ambient_tick is not None:
@@ -375,6 +279,8 @@ class Newton:
                 self.hide_to_tray()
             elif action == "settings":
                 self.open_settings()
+            elif action == "tasks":
+                self.show_from_tray();self.focus_ui.tasks_window()
             elif action in ("charging", "idle", "off"):
                 self.set_ambient(action)
             elif action == "mute":
@@ -391,6 +297,7 @@ class Newton:
             window.destroy()
 
     def open_settings(self):
+        if self.focus_ui.active:self.focus_ui.pause()
         self.show_from_tray()
         if self.full:
             self.set_full(False)
@@ -404,8 +311,8 @@ class Newton:
         self.settings_window = window
         window.title("NEWTON — Settings")
         window.configure(bg=panel)
-        window.geometry("540x710")
-        window.minsize(465, 680)
+        window.geometry("540x760")
+        window.minsize(465, 710)
         window.transient(self.root)
         window.protocol("WM_DELETE_WINDOW", self.close_settings)
         window.bind("<Escape>", lambda event: self.close_settings())
@@ -423,6 +330,7 @@ class Newton:
                   ("eye_size", "glow", "idle_seconds")}
         mode = tk.StringVar(value=self.ambient_mode)
         local_ai = tk.BooleanVar(value=self.settings["local_ai"])
+        laughter = tk.BooleanVar(value=self.focus_ui.model.sound)
 
         def redraw(*_):
             preview.delete("face")
@@ -466,6 +374,7 @@ class Newton:
         tk.Checkbutton(body, text="Use local AI (Ollama on this PC)", variable=local_ai,
                        bg=panel, fg=FG, selectcolor="#222222", activebackground=panel,
                        activeforeground=FG, font=("Segoe UI", 10)).pack(anchor="w", pady=(8, 0))
+        tk.Checkbutton(body, text="Play robot laughter after a focus session", variable=laughter, bg=panel, fg=FG, selectcolor="#222222", activebackground=panel, activeforeground=FG, font=("Segoe UI", 10)).pack(anchor="w", pady=(8, 0))
         tk.Label(body, text="Microphone starts off. Local AI is optional; no cloud requests. Restart mic after changes.",
                  bg=panel, fg=secondary, wraplength=460, justify="left",
                  font=("Segoe UI", 9)).pack(anchor="w", pady=(12, 10))
@@ -477,6 +386,7 @@ class Newton:
                 value.set(DEFAULT_SETTINGS[key])
             mode.set(DEFAULT_SETTINGS["ambient_mode"])
             local_ai.set(False)
+            laughter.set(True)
         def apply():
             selected = {key: value.get() for key, value in values.items()}
             selected["ambient_mode"] = mode.get()
@@ -488,6 +398,8 @@ class Newton:
                 messagebox.showerror("NEWTON Settings", str(exc), parent=window)
                 return
             self.settings = selected
+            self.focus_ui.model.sound = laughter.get()
+            self.focus_ui.save()
             self.set_ambient(selected["ambient_mode"])
             self.close_settings()
         tk.Button(buttons, text="Reset defaults", command=reset, bg="#252525", fg=FG,
@@ -539,6 +451,9 @@ class Newton:
         self.last_input = time.monotonic()
 
     def toggle_mic(self):
+        if self.focus_ui.active:
+            self.reply.set("Microphone stays off during Focus. Enable it again after focusing.")
+            return
         if self.voice_active or self.voice_starting:
             self.voice.stop()
             self.status.set("STOPPING MICROPHONE")
@@ -556,6 +471,9 @@ class Newton:
             self.reply.set("Starting local microphone. Say Hey Newton when ready.")
 
     def toggle_full(self):
+        if self.focus_ui.active:
+            self.focus_ui.pause()
+            return
         if self.ambient_tick is not None:
             self.leave_ambient()
         else:
@@ -571,7 +489,7 @@ class Newton:
             self.bottom.pack_forget()
         else:
             self.top.pack(side="top", fill="x", padx=24, pady=17, before=self.canvas)
-            self.bottom.pack(side="bottom", fill="x", padx=20, pady=16, before=self.canvas)
+            self.bottom.pack_forget()
         self.wake()
 
     def cycle_ambient(self):
@@ -642,6 +560,9 @@ class Newton:
             self.leave_ambient()
 
     def escape(self, _):
+        if self.focus_ui.active:
+            self.focus_ui.pause()
+            return "break"
         if self.full:
             self.toggle_full()
 
@@ -696,34 +617,16 @@ class Newton:
 
     def glowing_eye(self, x, y, w, h, glow=None, canvas=None):
         glow = self.settings["glow"] if glow is None else glow
-        if ImageTk is not None:
-            target = canvas if canvas is not None else self.canvas
-            key = (max(1, round(w)), max(1, round(h)), round(glow))
-            photo = self.eye_cache.get(key)
-            if photo is None:
-                photo = ImageTk.PhotoImage(render_eye(*key), master=self.root)
-                self.eye_cache[key] = photo
-                if len(self.eye_cache) > 48:
-                    self.eye_cache.popitem(last=False)
-            else:
-                self.eye_cache.move_to_end(key)
-            target.create_image(round(x), round(y), image=photo, tags="face")
-            return
-        # Fallback when Pillow is missing (the tray installer includes it).
-        strength = glow / 100
-        # A small grayscale halo, with no bright outline or colored glow.
-        # Scale it down as eyes close so blinking stays natural.
-        openness = min(1.0, h / max(w, 1))
-        spread = min(15.0, w * .30) * math.sqrt(openness) * math.sqrt(strength)
-        for layer in range(10, 0, -1):
-            fraction = layer / 10
-            radius = spread * fraction
-            shade = round(39 * math.exp(-5.0 * fraction * fraction) * openness * strength)
-            if shade <= 0:
-                continue
-            color = f"#{shade:02x}{shade:02x}{shade:02x}"
-            self.capsule(x, y, w + 2 * radius, h + 2 * radius, color, canvas)
-        self.capsule(x, y, w, h, EYE, canvas)
+        target=canvas if canvas is not None else self.canvas
+        key=(max(1,min(200,round(w))),max(1,min(440,round(h))),round(glow))
+        photo=self.eye_cache.get(key)
+        if photo is None:
+            raster=render_eye(*key)
+            photo=tk.PhotoImage(data=raster.ppm(),format="PPM",master=self.root)
+            self.eye_cache[key]=photo
+            if len(self.eye_cache)>48:self.eye_cache.popitem(last=False)
+        else:self.eye_cache.move_to_end(key)
+        target.create_image(round(x),round(y),image=photo,tags="face")
 
     def tick(self):
         if self.closed: return
@@ -737,6 +640,9 @@ class Newton:
             self.desktop_available = interactive_desktop()
             if not self.desktop_available and (self.voice_active or self.voice_starting):
                 self.voice.stop()
+        if self.focus_ui.tick(t):
+            self.root.after(33,self.tick)
+            return
         self.check_ambient(t)
         if self.revert_at and t>=self.revert_at:
             self.voice_held=False
@@ -786,10 +692,13 @@ class Newton:
                                 font=("Segoe UI",9),tags="face")
         self.canvas.create_text(w-15,h-17,anchor="se",text=("AUTO  •  MOVE MOUSE TO EXIT" if self.ambient_tick is not None else "ESC  EXIT  •  M  MIC") if self.full else self.expression.upper(),
                                 fill=MUTED,font=("Segoe UI",9),tags="face")
+        if not self.full:
+            self.canvas.create_text(w/2,h-104,text=self.reply.get(),fill=MUTED,width=max(100,min(680,w-30)),font=("Segoe UI",10),tags="face")
         self.root.after(33,self.tick)
 
     def close(self):
         self.closed = True
+        self.focus_ui.shutdown()
         self.close_settings()
         self.voice.stop()
         if self.tray_icon:
@@ -800,6 +709,16 @@ class Newton:
         self.root.destroy()
 
 if __name__ == "__main__":
+    # Register the bundled font privately before constructing Tk.
+    loaded_font=private_font()
+    if sys.argv[1:] == ["--smoke-test"]:
+        try:
+            if sys.platform=="win32" and not loaded_font:raise RuntimeError("Bundled focus font registration failed.")
+            from focus_smoke import run
+            run(Newton, sys.modules[__name__])
+        finally:
+            if loaded_font:private_font(False)
+        sys.exit(0)
     # Establish the trusted project directory once, before starting any
     # UI/audio threads. Vosk can then use an ASCII relative model path even
     # when the Windows user or project directory contains Unicode.
@@ -811,8 +730,10 @@ if __name__ == "__main__":
         root.withdraw()
         messagebox.showinfo("NEWTON", "NEWTON is already running, or its instance guard is unavailable. Check the system tray.")
         root.destroy()
+        if loaded_font:private_font(False)
     else:
         try:
             Newton(tk.Tk()).root.mainloop()
         finally:
             release()
+            if loaded_font:private_font(False)

@@ -63,10 +63,11 @@ def main():
             "--onedir", "--windowed", "--noupx", "--name", "NEWTON",
             "--icon", BASE / "NEWTON.ico",
             "--add-data", str(BASE / "NEWTON.ico") + ":.",
+            "--add-data", str(BASE / "assets") + ":assets",
             "--specpath", work / "spec", "--workpath", work / "work",
             "--distpath", work / "dist",
             "--collect-binaries", "vosk", "--collect-data", "vosk",
-            "--hidden-import", "_cffi_backend", "--hidden-import", "pystray._win32",
+            "--hidden-import", "_cffi_backend", "--exclude-module", "PIL", "--exclude-module", "pystray",
             "--add-data", str(audio_data) + ":_sounddevice_data",
             "--add-data", str(work / "models") + ":models",
             BASE / "newton.py", cwd=work)
@@ -76,6 +77,8 @@ def main():
         internal = package / "_internal"
         if not (internal / "NEWTON.ico").is_file():
             raise RuntimeError("Missing window icon from bundle.")
+        for asset in ("phrases.json", "FocusFont.ttf", "FocusFont-LICENSE.txt","tray-off.ico","tray-on.ico","window-icon.png",*(f"dock-{name}.png" for name in ("mic","full","auto","mood","tasks","focus","settings"))):
+            if not (internal / "assets" / asset).is_file():raise RuntimeError("Missing focus asset: " + asset)
         required = internal / "models" / "vosk-model-small-en-us-0.15" / "am" / "final.mdl"
         if not required.is_file() or not list(internal.rglob("libvosk.dll")) or not list(internal.rglob("*portaudio*.dll")):
             raise RuntimeError("Expected native libraries or model missing from bundle.")

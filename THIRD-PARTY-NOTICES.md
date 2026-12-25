@@ -10,8 +10,6 @@ This does not relicense third-party software, models, or assets.
 | Vosk API | Apache-2.0 | https://github.com/alphacep/vosk-api |
 | Vosk English US small model 0.15 | Apache-2.0 | https://alphacephei.com/vosk/models |
 | python-sounddevice | MIT | https://github.com/spatialaudio/python-sounddevice/blob/master/LICENSE |
-| pystray | LGPL-3.0 (see upstream terms) | https://github.com/moses-palmer/pystray/blob/master/COPYING.LGPL |
-| Pillow | MIT-CMU | https://github.com/python-pillow/Pillow/blob/main/LICENSE |
 | Python and standard library | PSF License and component notices | https://docs.python.org/3/license.html |
 
 Vosk API and its English speech model are provided by their respective
@@ -33,3 +31,9 @@ Preserve their license texts and attribution and review the resolved
 transitive dependencies and their native libraries before any bundled EXE
 or installer distribution. This preliminary direct dependency inventory
 is not a complete software bill of materials or legal compliance audit.
+
+## Focus typography
+
+Cormorant Garamond Regular is bundled in `assets/FocusFont.ttf` under the SIL Open Font License 1.1. The full upstream notice is in `assets/FocusFont-LICENSE.txt`. The file is included in the standalone bundle.
+
+The RC.2 runtime does not include Pillow or pystray. Previously generated static project icon assets are included as data only.

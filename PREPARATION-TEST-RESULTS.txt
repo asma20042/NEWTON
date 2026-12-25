@@ -1,0 +1,74 @@
+NEWTON 1.1.0-rc.2 — preparation checks
+Environment: Linux x64. PIL and pystray imports blocked for all 64 unit tests. Remaining hash pins preserved. No Windows GUI, real microphone, frozen EXE, live OSV or real tray operation tested here. Build checks native font, native tray, and synthetic Windows UI.
+
+test_exact_lock_and_clean_response (test_audit_locked.AuditTests.test_exact_lock_and_clean_response) ... OSV advisory check passed for 23 exact locked package versions. Not a safety guarantee.
+ok
+test_incomplete_response_blocks (test_audit_locked.AuditTests.test_incomplete_response_blocks) ... ok
+test_pagination_blocks (test_audit_locked.AuditTests.test_pagination_blocks) ... ok
+test_reported_issue_blocks (test_audit_locked.AuditTests.test_reported_issue_blocks) ... ok
+test_atomic_storage (test_focus.FocusTests.test_atomic_storage) ... ok
+test_deck_across_reopen (test_focus.FocusTests.test_deck_across_reopen) ... ok
+test_dock_rasters (test_focus.FocusTests.test_dock_rasters) ... ok
+test_invalid_duration (test_focus.FocusTests.test_invalid_duration) ... ok
+test_invalid_state_bounded (test_focus.FocusTests.test_invalid_state_bounded) ... ok
+test_manual_completion (test_focus.FocusTests.test_manual_completion) ... ok
+test_pause_and_resume (test_focus.FocusTests.test_pause_and_resume) ... ok
+test_phrase_set_and_punctuation (test_focus.FocusTests.test_phrase_set_and_punctuation) ... ok
+test_timed_advance_not_false_completion (test_focus.FocusTests.test_timed_advance_not_false_completion) ... ok
+test_icon_contains_standard_windows_sizes (test_icon.IconTests.test_icon_contains_standard_windows_sizes) ... ok
+test_windows_uses_native_icon (test_icon.IconTests.test_windows_uses_native_icon) ... ok
+test_reject_bad_hash (test_lock_dependencies.LockTests.test_reject_bad_hash) ... ok
+test_reject_other_platform (test_lock_dependencies.LockTests.test_reject_other_platform) ... ok
+test_reject_unpinned_requirements (test_lock_dependencies.LockTests.test_reject_unpinned_requirements) ... ok
+test_reject_untrusted_host (test_lock_dependencies.LockTests.test_reject_untrusted_host) ... ok
+test_reject_wrong_pin (test_lock_dependencies.LockTests.test_reject_wrong_pin) ... ok
+test_valid_pin (test_lock_dependencies.LockTests.test_valid_pin) ... ok
+test_dock_png_and_tray_icons (test_native_graphics.NativeGraphicsTests.test_dock_png_and_tray_icons) ... ok
+test_eye_pixels_and_dimensions (test_native_graphics.NativeGraphicsTests.test_eye_pixels_and_dimensions) ... ok
+test_fade_and_glow (test_native_graphics.NativeGraphicsTests.test_fade_and_glow) ... ok
+test_notification_actions (test_native_graphics.NativeGraphicsTests.test_notification_actions) ... ok
+test_ai_output_allowlist (test_security.SecurityTests.test_ai_output_allowlist) ... ok
+test_ambient_policy (test_security.SecurityTests.test_ambient_policy) ... ok
+test_case_collision (test_security.SecurityTests.test_case_collision) ... ok
+test_conversation_timeout_and_rewake (test_security.SecurityTests.test_conversation_timeout_and_rewake) ... ok
+test_existing_model_content_verification (test_security.SecurityTests.test_existing_model_content_verification) ... Existing model matches the verified archive. No model files changed.
+ok
+test_extract_valid_archive (test_security.SecurityTests.test_extract_valid_archive) ... ok
+test_eye_allocation_bounded (test_security.SecurityTests.test_eye_allocation_bounded) ... ok
+test_good_archive (test_security.SecurityTests.test_good_archive) ... ok
+test_local_ai_no_redirect_or_proxy (test_security.SecurityTests.test_local_ai_no_redirect_or_proxy) ... ok
+test_mic_requires_opt_in_and_stops_when_locked (test_security.SecurityTests.test_mic_requires_opt_in_and_stops_when_locked) ... ok
+test_missing_model_files (test_security.SecurityTests.test_missing_model_files) ... ok
+test_model_argument_handles_unicode_project_path (test_security.SecurityTests.test_model_argument_handles_unicode_project_path) ... ok
+test_model_hash_accepts_only_pinned_sha256 (test_security.SecurityTests.test_model_hash_accepts_only_pinned_sha256) ... ok
+test_model_path_is_relative_to_source_not_working_directory (test_security.SecurityTests.test_model_path_is_relative_to_source_not_working_directory) ... ok
+test_model_redirect_official_only (test_security.SecurityTests.test_model_redirect_official_only) ... ok
+test_path_traversal (test_security.SecurityTests.test_path_traversal) ... ok
+test_settings_defaults_and_bounds (test_security.SecurityTests.test_settings_defaults_and_bounds) ... ok
+test_settings_file_recovery (test_security.SecurityTests.test_settings_file_recovery) ... ok
+test_size_limit (test_security.SecurityTests.test_size_limit) ... ok
+test_symlink (test_security.SecurityTests.test_symlink) ... ok
+test_missing_model_rejected (test_single_exe.SingleExeTests.test_missing_model_rejected) ... ok
+test_missing_vosk_rejected (test_single_exe.SingleExeTests.test_missing_vosk_rejected) ... ok
+test_removed_dependency_rejected (test_single_exe.SingleExeTests.test_removed_dependency_rejected) ... ok
+test_valid_expected_entries (test_single_exe.SingleExeTests.test_valid_expected_entries) ... ok
+test_ignore_background_mentions (test_voice_core.VoiceTests.test_ignore_background_mentions) ... ok
+test_mute (test_voice_core.VoiceTests.test_mute) ... ok
+test_no_wake (test_voice_core.VoiceTests.test_no_wake) ... ok
+test_sleep_wake (test_voice_core.VoiceTests.test_sleep_wake) ... ok
+test_time (test_voice_core.VoiceTests.test_time) ... ok
+test_timeout (test_voice_core.VoiceTests.test_timeout) ... ok
+test_unknown (test_voice_core.VoiceTests.test_unknown) ... ok
+test_wake_and_followup (test_voice_core.VoiceTests.test_wake_and_followup) ... ok
+test_conversation_reactions (test_voice_service.VoiceServiceTests.test_conversation_reactions) ... ok
+test_ignores_speech_in_standby (test_voice_service.VoiceServiceTests.test_ignores_speech_in_standby) ... ok
+test_optional_ai_not_used_for_simple_commands (test_voice_service.VoiceServiceTests.test_optional_ai_not_used_for_simple_commands) ... ok
+test_original_chirp_is_valid_pcm (test_voice_service.VoiceServiceTests.test_original_chirp_is_valid_pcm) ... ok
+test_robot_sounds_play_memory_wave_not_tts (test_voice_service.VoiceServiceTests.test_robot_sounds_play_memory_wave_not_tts) ... ok
+test_stop_listening_is_mute_not_ai (test_voice_service.VoiceServiceTests.test_stop_listening_is_mute_not_ai) ... ok
+test_wake_aliases (test_voice_service.VoiceServiceTests.test_wake_aliases) ... ok
+
+----------------------------------------------------------------------
+Ran 64 tests in 1.963s
+
+OK
